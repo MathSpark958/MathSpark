@@ -1,0 +1,147 @@
+{
+  "entities": {
+    "TierProgress": {
+      "title": "TierProgress",
+      "description": "Tracks unlocked progressive difficulty levels, star ratings, and high scores for a specific age tier.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "tierId": {
+          "type": "string",
+          "enum": ["AGES_3_5", "AGES_6_13", "AGES_13_18"],
+          "description": "Age group tier identifier."
+        },
+        "unlockedLevel": {
+          "type": "integer",
+          "description": "Highest unlocked level (1 to 5) in this age tier."
+        },
+        "highScore": {
+          "type": "integer",
+          "description": "Best 60-second round score achieved in this age tier."
+        },
+        "bestStreak": {
+          "type": "integer",
+          "description": "Longest consecutive correct answer streak in this age tier."
+        },
+        "l1Stars": {
+          "type": "integer",
+          "description": "Stars earned on Level 1 (0 to 3)."
+        },
+        "l2Stars": {
+          "type": "integer",
+          "description": "Stars earned on Level 2 (0 to 3)."
+        },
+        "l3Stars": {
+          "type": "integer",
+          "description": "Stars earned on Level 3 (0 to 3)."
+        },
+        "l4Stars": {
+          "type": "integer",
+          "description": "Stars earned on Level 4 (0 to 3)."
+        },
+        "l5Stars": {
+          "type": "integer",
+          "description": "Stars earned on Level 5 (0 to 3)."
+        },
+        "gamesPlayed": {
+          "type": "integer",
+          "description": "Total completed 60-second games in this age tier."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "tierId",
+        "unlockedLevel",
+        "highScore",
+        "bestStreak",
+        "l1Stars",
+        "l2Stars",
+        "l3Stars",
+        "l4Stars",
+        "l5Stars",
+        "gamesPlayed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GameSession": {
+      "title": "GameSession",
+      "description": "Immutable record of a completed 60-second timed math game round.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "tierId": {
+          "type": "string",
+          "enum": ["AGES_3_5", "AGES_6_13", "AGES_13_18"],
+          "description": "Age group tier played."
+        },
+        "level": {
+          "type": "integer",
+          "description": "Difficulty level played (1 to 5)."
+        },
+        "score": {
+          "type": "integer",
+          "description": "Final score for the 60-second round."
+        },
+        "correctCount": {
+          "type": "integer",
+          "description": "Number of correct answers."
+        },
+        "totalAnswered": {
+          "type": "integer",
+          "description": "Total questions answered during the round."
+        },
+        "bestStreak": {
+          "type": "integer",
+          "description": "Longest consecutive correct streak in this round."
+        },
+        "starsEarned": {
+          "type": "integer",
+          "description": "Stars awarded for this round (0 to 3)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the round completed (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "tierId",
+        "level",
+        "score",
+        "correctCount",
+        "totalAnswered",
+        "bestStreak",
+        "starsEarned",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/tier_progress/{tierId}": {
+      "schema": { "$ref": "#/entities/TierProgress" },
+      "description": "Per-user progressive difficulty and star progress for each age tier."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/GameSession" },
+      "description": "Per-user history of completed 60-second math rounds."
+    }
+  }
+}

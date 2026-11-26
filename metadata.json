@@ -1,0 +1,6 @@
+{
+  "name": "MathSpark",
+  "description": "A fun 60-second timed math game with progressive difficulty levels for ages 3-5, 6-13, and 13-18.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

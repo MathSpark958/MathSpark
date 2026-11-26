@@ -1,0 +1,131 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Deny all reads and writes by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTierId(tierId) {
+      return tierId is string && tierId in ['AGES_3_5', 'AGES_6_13', 'AGES_13_18'];
+    }
+
+    function isValidStars(stars) {
+      return stars is int && stars >= 0 && stars <= 3;
+    }
+
+    function isValidTierProgress(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             isValidTierId(data.tierId) &&
+             data.unlockedLevel is int && data.unlockedLevel >= 1 && data.unlockedLevel <= 5 &&
+             data.highScore is int && data.highScore >= 0 && data.highScore <= 100000 &&
+             data.bestStreak is int && data.bestStreak >= 0 && data.bestStreak <= 500 &&
+             isValidStars(data.l1Stars) &&
+             isValidStars(data.l2Stars) &&
+             isValidStars(data.l3Stars) &&
+             isValidStars(data.l4Stars) &&
+             isValidStars(data.l5Stars) &&
+             data.gamesPlayed is int && data.gamesPlayed >= 0 && data.gamesPlayed <= 100000;
+    }
+
+    function isValidGameSession(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             isValidTierId(data.tierId) &&
+             data.level is int && data.level >= 1 && data.level <= 5 &&
+             data.score is int && data.score >= 0 && data.score <= 100000 &&
+             data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 500 &&
+             data.totalAnswered is int && data.totalAnswered >= 0 && data.totalAnswered <= 500 &&
+             data.correctCount <= data.totalAnswered &&
+             data.bestStreak is int && data.bestStreak >= 0 && data.bestStreak <= 500 &&
+             isValidStars(data.starsEarned);
+    }
+
+    match /users/{userId}/tier_progress/{tierId} {
+      allow get: if isOwner(userId) && isValidId(tierId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(tierId) &&
+                       isValidTierId(tierId) &&
+                       incoming().userId == userId &&
+                       incoming().tierId == tierId &&
+                       incoming().keys().hasAll([
+                         'userId', 'tierId', 'unlockedLevel', 'highScore', 'bestStreak',
+                         'l1Stars', 'l2Stars', 'l3Stars', 'l4Stars', 'l5Stars',
+                         'gamesPlayed', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'tierId', 'unlockedLevel', 'highScore', 'bestStreak',
+                         'l1Stars', 'l2Stars', 'l3Stars', 'l4Stars', 'l5Stars',
+                         'gamesPlayed', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidTierProgress(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(tierId) &&
+                       isValidTierProgress(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().tierId == existing().tierId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'unlockedLevel', 'highScore', 'bestStreak',
+                         'l1Stars', 'l2Stars', 'l3Stars', 'l4Stars', 'l5Stars',
+                         'gamesPlayed', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(tierId);
+    }
+
+    match /users/{userId}/sessions/{sessionId} {
+      allow get: if isOwner(userId) && isValidId(sessionId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(sessionId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'tierId', 'level', 'score',
+                         'correctCount', 'totalAnswered', 'bestStreak',
+                         'starsEarned', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'tierId', 'level', 'score',
+                         'correctCount', 'totalAnswered', 'bestStreak',
+                         'starsEarned', 'createdAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       isValidGameSession(incoming());
+
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(sessionId);
+    }
+  }
+}
